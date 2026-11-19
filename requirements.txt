@@ -1,0 +1,4 @@
+opencv-python>=4.8,<5
+numpy
+# RealSense (only needed when USE_REALSENSE = True):
+pyrealsense2
