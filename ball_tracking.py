@@ -42,9 +42,15 @@ def make_ball_mask(frame, hsv_low, hsv_high):
     return mask
 
 
-def detect_ball(frame):
-    """Return ((x, y, radius) in pixels or None, mask)."""
-    mask = make_ball_mask(frame, config.BALL_HSV_LOW, config.BALL_HSV_HIGH)
+def detect_ball(frame, hsv_low=None, hsv_high=None):
+    """
+    Return ((x, y, radius) in pixels or None, mask).
+    Uses the HSV range from config.py unless another one is given
+    (calibrate_hsv.py passes the slider values).
+    """
+    if hsv_low is None:
+        hsv_low, hsv_high = config.BALL_HSV_LOW, config.BALL_HSV_HIGH
+    mask = make_ball_mask(frame, hsv_low, hsv_high)
 
     # 3. Find the outlines of the blobs and take the biggest one
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)

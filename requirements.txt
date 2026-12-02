@@ -1,4 +1,6 @@
 opencv-python>=4.8,<5
 numpy
+pyserial   # Arduino motor control (test.py)
+pygame     # W A S D window in test.py (same as hoop_control.py)
 # RealSense (only needed when USE_REALSENSE = True):
 pyrealsense2

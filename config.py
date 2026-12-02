@@ -24,8 +24,8 @@ FPS = 30
 
 # Basketball color range in HSV (H: 0-179, S: 0-255, V: 0-255).
 # Find the right values for your ball with:  python calibrate_hsv.py
-BALL_HSV_LOW = (25, 70, 120)
-BALL_HSV_HIGH = (40, 255, 255)
+BALL_HSV_LOW = (60, 83, 50)
+BALL_HSV_HIGH = (100, 255, 255)
 
 
 # Ignore orange blobs smaller than this (pixels), they're just noise

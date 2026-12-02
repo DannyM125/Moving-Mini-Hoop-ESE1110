@@ -6,6 +6,9 @@ import cv2
 
 import config
 
+# Hide OpenCV's "can't grab frame" warning spam (real failures still raise errors)
+cv2.utils.logging.setLogLevel(cv2.utils.logging.LOG_LEVEL_ERROR)
+
 
 def open_camera(index):
     cap = cv2.VideoCapture(index)
@@ -14,7 +17,13 @@ def open_camera(index):
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, config.FRAME_WIDTH)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, config.FRAME_HEIGHT)
     cap.set(cv2.CAP_PROP_FPS, config.FPS)
-    return cap
+    for _ in range(20):   # cameras sometimes need a few tries to start
+        if cap.read()[0]:
+            return cap
+    cap.release()
+    raise RuntimeError(f"Camera {index} opened but gives no picture. Is it the RealSense, "
+                       "or in use by another app? Run find_cameras.py and set FACE_CAMERA "
+                       "in config.py.")
 
 
 def open_ball_camera():

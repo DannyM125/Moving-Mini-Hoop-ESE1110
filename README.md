@@ -46,7 +46,10 @@ with a normal webcam at `BALL_CAMERA`.
 
 - Plug it into a **USB 3** port with a USB 3 cable.
 - Re-run `calibrate_hsv.py` with the RealSense: its colors differ from the laptop camera's.
-- In `main.py`, press **d** to see the depth image. The ball text says
+  It shows three windows: **color** (hover the mouse over the ball to read its HSV
+  values and depth), **HSV mask** (with the sliders), and **depth**.
+- `main.py` shows the RealSense color view, the RealSense depth view (press **d**
+  to hide/show it) and the laptop camera with person detection. The ball text says
   "from depth" or "from size" (fallback when depth has holes on the ball).
 
 ## How it works

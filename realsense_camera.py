@@ -9,6 +9,7 @@ instead of guessing it from how big the ball looks.
 Install:  pip install pyrealsense2
 """
 
+import cv2
 import numpy as np
 
 import config
@@ -26,17 +27,42 @@ class RealSenseCamera:
                              "    pip install pyrealsense2\n"
                              "or set USE_REALSENSE = False in config.py")
 
-        w, h, fps = config.REALSENSE_WIDTH, config.REALSENSE_HEIGHT, config.REALSENSE_FPS
-        rs_config = rs.config()
-        rs_config.enable_stream(rs.stream.color, w, h, rs.format.bgr8, fps)  # BGR like OpenCV
-        rs_config.enable_stream(rs.stream.depth, w, h, rs.format.z16, fps)
+        devices = rs.context().query_devices()
+        if len(devices) == 0:
+            raise SystemExit("No RealSense found. Plug it in (USB 3 port + USB 3 cable), "
+                             "or set USE_REALSENSE = False in config.py")
+        device = devices[0]
+        usb = device.get_info(rs.camera_info.usb_type_descriptor)
+        sensors = [s.get_info(rs.camera_info.name) for s in device.query_sensors()]
+        print(f"RealSense: {device.get_info(rs.camera_info.name)}, USB {usb}, "
+              f"firmware {device.get_info(rs.camera_info.firmware_version)}")
+        if "RGB Camera" not in sensors:
+            raise SystemExit(
+                f"The RealSense is connected but its color camera isn't available "
+                f"(sensors found: {sensors}, USB {usb}).\n"
+                "Ball tracking needs the color camera. Fix:\n"
+                "  1. Plug it into a USB 3 port (blue or marked SS) with a USB 3 cable.\n"
+                "  2. If it still says USB 2, update the firmware with Intel RealSense Viewer.")
+        if usb.startswith("2"):
+            print("WARNING: RealSense is on USB 2: lower frame rates only. Use a USB 3 port + cable.")
 
+        # Try the frame rate from config.py first, then slower ones (USB 2 can't do 60 fps)
+        w, h = config.REALSENSE_WIDTH, config.REALSENSE_HEIGHT
         self.pipeline = rs.pipeline()
-        try:
-            profile = self.pipeline.start(rs_config)
-        except RuntimeError as error:
-            raise SystemExit(f"Could not start the RealSense: {error}\n"
+        profile = None
+        for fps in dict.fromkeys([config.REALSENSE_FPS, 30, 15, 6]):
+            rs_config = rs.config()
+            rs_config.enable_stream(rs.stream.color, w, h, rs.format.bgr8, fps)  # BGR like OpenCV
+            rs_config.enable_stream(rs.stream.depth, w, h, rs.format.z16, fps)
+            try:
+                profile = self.pipeline.start(rs_config)
+                break
+            except RuntimeError as error:
+                print(f"RealSense: {w}x{h} @ {fps} fps not available ({error})")
+        if profile is None:
+            raise SystemExit("Could not start the RealSense at any frame rate.\n"
                              "Check that it's plugged into a USB 3 port with a USB 3 cable.")
+        print(f"RealSense: color + depth at {w}x{h} @ {fps} fps")
 
         # Depth comes as integers; multiply by depth_scale to get meters
         self.depth_scale = profile.get_device().first_depth_sensor().get_depth_scale()
@@ -89,6 +115,27 @@ class RealSenseCamera:
         # Pixel + depth -> 3D point, using the factory calibration
         X, Y, Z = rs.rs2_deproject_pixel_to_point(self.intrinsics, [float(x), float(y)], z)
         return X, -Y, Z   # RealSense Y points down, we want up
+
+    def depth_view(self):
+        """
+        The latest depth image as a color picture for display:
+        near = red, far = blue, no reading = black. Scaled from 0 to DEPTH_MAX_M.
+        Same size as the color image (it's aligned), so you can draw on both
+        with the same pixel coordinates.
+        """
+        if self.depth is None:
+            return None
+        near_bright = 255 - np.clip(self.depth / config.DEPTH_MAX_M * 255, 0, 255)
+        view = cv2.applyColorMap(near_bright.astype(np.uint8), cv2.COLORMAP_JET)
+        view[self.depth == 0] = 0   # no depth reading (holes, too close, shiny surfaces)
+        return view
+
+    def depth_at(self, x, y):
+        """Depth in meters at pixel (x, y), or None if there's no reading."""
+        if self.depth is None:
+            return None
+        d = float(self.depth[int(y), int(x)])
+        return d if d > 0 else None
 
     def release(self):
         self.pipeline.stop()
