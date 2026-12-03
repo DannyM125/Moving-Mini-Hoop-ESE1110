@@ -24,9 +24,8 @@ FPS = 30
 
 # Basketball color range in HSV (H: 0-179, S: 0-255, V: 0-255).
 # Find the right values for your ball with:  python calibrate_hsv.py
-BALL_HSV_LOW = (60, 83, 50)
+BALL_HSV_LOW = (80, 128, 50)
 BALL_HSV_HIGH = (100, 255, 255)
-
 
 # Ignore orange blobs smaller than this (pixels), they're just noise
 MIN_BALL_RADIUS = 8
@@ -52,3 +51,12 @@ MAX_PREDICTION_TIME = 2.0  # s; ignore predictions further in the future
 
 # Face detection
 FACE_DETECT_EVERY_N_FRAMES = 5   # faces move slowly, so skip frames to save CPU
+
+# Ball following in main.py (press T to pause). The camera moves with the hoop.
+# PID per axis: error = ball offset from centre (-0.5..0.5), output = fraction of full speed.
+TRACK_KP = 1.2            # P: bigger = faster toward the ball (too big = overshoot / wobble)
+TRACK_KI = 0.0             # I: fixes a steady offset; start at 0, add a little (0.5) if needed
+TRACK_KD = 0.15            # D: reacts to the ball's motion + damps overshoot (too big = jittery)
+TRACK_DEADZONE = 0.03      # ball within 2% of the centre = no P/I push
+TRACK_FLIP_X = True       # True if the hoop goes left when the ball goes right
+TRACK_FLIP_Y = True       # True if the hoop goes up when the ball goes down
